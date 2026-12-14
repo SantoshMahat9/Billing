@@ -33,7 +33,7 @@ How to run the app on the internet with MongoDB Atlas (database) and Render (ser
 
 1. Push the code to the private GitHub repository.
 2. In Render: **New** → **Blueprint** → choose the repository. Render reads [`render.yaml`](../render.yaml):
-   - region Singapore, a paid *Starter* instance. The free instance goes to sleep when idle, and the first scan after that waits about a minute, which is not usable at a counter;
+   - region Singapore, the **free** instance, for the trial. It goes to sleep when idle, and the first scan after that waits about a minute, which is not usable at a counter. **Before the shop opens**, change `plan: free` to `plan: starter` (paid) in `render.yaml`, push, and sync the Blueprint in Render;
    - builds the app and the server, then starts the server;
    - checks `/api/health` and restarts the server if it stops answering;
    - creates a random `JWT_SECRET` itself.

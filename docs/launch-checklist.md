@@ -12,6 +12,7 @@ Work through this on the **real** counter computer, phone, scanner and printers,
 - [ ] Two-step login on GitHub, Atlas and Render
 - [ ] Atlas cluster in Singapore, users `puja_app` (readWrite) and `puja_backup` (read), network access limited
 - [ ] Atlas tier's own backups checked and understood
+- [ ] Render changed from the free trial plan to the paid Starter plan, so the app never sleeps
 - [ ] Render service live; `/api/health` shows `"database":"up"`
 - [ ] Own domain with HTTPS (optional)
 - [ ] Owner account created; shop name, address, phone, bill footer, receipt width and maximum discount entered in **Settings**, and the four switches there (rounding, and what billing staff can do) decided

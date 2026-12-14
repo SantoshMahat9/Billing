@@ -53,7 +53,7 @@ All can be changed.
 | Topic | Current behaviour |
 |---|---|
 | Hosting | One Render web service (Singapore) serves the app and the API from one HTTPS address, with MongoDB Atlas in the same region. The original proposal (app on Vercel, API on Render) still works through settings, but one address needs no cross-site setup and one certificate. See docs/deployment.md |
-| Render plan | Paid instance, because the free one sleeps and the first scan after a quiet spell would wait about a minute |
+| Render plan | Free during the trial (owner's choice). It sleeps when idle, so the first scan after a quiet spell waits about a minute. Switch to the paid Starter plan before real use |
 | Deploys | Manual (`autoDeploy: false`), after taking a backup, outside shop hours |
 | Backups | The owner can download one from Settings on any device. The shop computer saves one every night (Windows Task Scheduler, newest 30 kept) using a read-only database user. Files are compressed JSON, one record per line |
 | Restore | Only from the command line (`npm run restore`), never from the app. Refuses a database that has data unless `--replace` is given and the database name is typed. Everyone signs in again afterwards |

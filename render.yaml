@@ -6,9 +6,9 @@ services:
     runtime: node
     # Keep the server close to the MongoDB Atlas cluster (pick the same region there).
     region: singapore
-    # A paid instance stays awake. The free one sleeps when idle, and the first
-    # scan after that waits about a minute.
-    plan: starter
+    # Free, for the trial. It sleeps when idle, and the first person after that
+    # waits about a minute. Before real shop use change this to: starter (paid, stays awake).
+    plan: free
     buildCommand: cd client && npm ci --include=dev && npm run build && cd ../server && npm ci --include=dev && npm run build
     startCommand: cd server && npm start
     healthCheckPath: /api/health
