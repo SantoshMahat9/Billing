@@ -1,0 +1,36 @@
+# Render Blueprint: one web service that serves both the shop app and the API
+# from a single https address. See docs/deployment.md before using it.
+services:
+  - type: web
+    name: puja-billing
+    runtime: node
+    # Keep the server close to the MongoDB Atlas cluster (pick the same region there).
+    region: singapore
+    # A paid instance stays awake. The free one sleeps when idle, and the first
+    # scan after that waits about a minute.
+    plan: starter
+    buildCommand: cd client && npm ci --include=dev && npm run build && cd ../server && npm ci --include=dev && npm run build
+    startCommand: cd server && npm start
+    healthCheckPath: /api/health
+    autoDeploy: false
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # The Atlas connection string. Entered by hand in the Render dashboard; never committed.
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CLIENT_DIR
+        value: ../client/dist
+      - key: SHOP_TIMEZONE
+        value: Asia/Kolkata
+      - key: SESSION_HOURS
+        value: "12"
+      # Automatic WhatsApp sending is off until WHATSAPP_ACCESS_TOKEN,
+      # WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_TEMPLATE_NAME are added in the
+      # dashboard (docs/deployment.md, section 10). Never put them in this file.
