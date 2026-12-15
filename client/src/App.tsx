@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { ErrorMessage } from './components/ErrorMessage';
+import { SlowServerHint } from './components/SlowServerHint';
 import { BillingPage } from './pages/BillingPage';
 import { BillPage } from './pages/BillPage';
 import { BillsPage } from './pages/BillsPage';
@@ -62,7 +63,14 @@ export function App() {
   const { state, restore } = useAuth();
   const { t } = useI18n();
 
-  if (state.status === 'loading') return <p className="p-6">{t('loading')}</p>;
+  if (state.status === 'loading') {
+    return (
+      <div className="mx-auto max-w-sm space-y-3 p-6">
+        <p>{t('loading')}</p>
+        <SlowServerHint waiting />
+      </div>
+    );
+  }
   if (state.status === 'offline') {
     return (
       <div className="mx-auto max-w-sm space-y-3 p-6">

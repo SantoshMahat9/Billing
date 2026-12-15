@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { LanguageToggle } from '../components/LanguageToggle';
+import { SlowServerHint } from '../components/SlowServerHint';
 import { useAuth } from '../features/auth/AuthContext';
 import { SignUpForm } from '../features/auth/SignUpForm';
 import { useI18n } from '../i18n';
@@ -71,6 +72,7 @@ export function LoginPage() {
               />
             </label>
             <ErrorMessage error={error} />
+            <SlowServerHint waiting={busy} />
             <button className="btn w-full" disabled={busy}>
               {busy ? t('signingIn') : t('signIn')}
             </button>

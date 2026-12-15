@@ -304,9 +304,10 @@ describe('signing up', () => {
 
   it('checking an account that is waiting does not block sign-in for the shop', async () => {
     await signup();
-    for (let i = 0; i < 12; i++) expect((await tryLogin()).status).toBe(403);
+    // One more than the limit of 10. Each try is a slow password check, hence the longer time limit.
+    for (let i = 0; i < 11; i++) expect((await tryLogin()).status).toBe(403);
     await login('owner');
-  });
+  }, 120_000);
 });
 
 describe('shop settings', () => {

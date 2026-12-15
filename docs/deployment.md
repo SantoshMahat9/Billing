@@ -27,7 +27,7 @@ How to run the app on the internet with MongoDB Atlas (database) and Render (ser
    mongodb+srv://puja_app:PASSWORD@cluster0.xxxxx.mongodb.net/puja_billing?retryWrites=true&w=majority
    ```
 
-   Without `/puja_billing` the data would go into a database called `test`.
+   If `/puja_billing` is left out, the server uses `puja_billing` anyway.
 
 ## 3. Render (the server)
 
@@ -44,18 +44,22 @@ How to run the app on the internet with MongoDB Atlas (database) and Render (ser
 
 ## 4. First owner account and shop details
 
-On a computer with this code (the shop computer is fine), with its IP allowed in Atlas:
+On a computer with this code (the shop computer is fine), with its IP allowed in Atlas, in PowerShell:
 
 ```powershell
 cd server
 npm install
-# In server\.env, set MONGODB_URI to the Atlas string with the puja_app user, then:
-npm run create-owner
+$env:MONGODB_URI = "<the Atlas string with the puja_app user>"   # only for this window
+npm run create-owner                                            # asks for a username, your name and a password
 ```
+
+This uses the Atlas database only in that window; `server\.env` is not changed. Close the window afterwards. Choose a new, strong password: this is the account that can see and change everything.
 
 Sign in at the Render address, open **Settings**, and enter the shop name, address, phone, bill footer, receipt paper width and maximum discount. Add staff under **Staff**.
 
-Then change `MONGODB_URI` in that computer's `server\.env` to the **`puja_backup`** user, so the computer keeps only read access.
+For the nightly backups (step 6), put the Atlas string with the **`puja_backup`** user in that computer's `server\.env`, so the computer keeps only read access.
+
+**After the first sign-in**, check that the server sees each device's own internet address, because the sign-in limit counts wrong passwords per address. Sign in, then read the newest audit log entries with the owner's login (`GET /api/audit-logs?limit=5`, there is no screen for it yet): the `ip` of the `auth.login` entry should be your internet address. If it is one of Render's own addresses, set `TRUST_PROXY` on Render to `2` (then `3`) and check again; otherwise a stranger's wrong passwords could block sign-in for the whole shop for 15 minutes.
 
 ## 5. Your own domain (optional)
 
