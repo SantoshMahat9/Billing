@@ -15,6 +15,7 @@ interface SalesTotals {
   bills: number;
   discountPaise: number;
   udharSalesPaise: number;
+  udharLentPaise: number;
   cashCollectedPaise: number;
   upiCollectedPaise: number;
   netSalesPaise: number;
@@ -30,12 +31,24 @@ interface LowStockRow {
   reorderLevel: number;
 }
 
+interface Promised {
+  customers: number;
+  duePaise: number;
+}
+
+interface Udhar {
+  totalDuePaise: number;
+  customersWithDue: number;
+  payToday: Promised;
+  payLate: Promised;
+}
+
 interface Data {
   today: SalesTotals;
   // Yesterday from midnight to this time of day, so the morning is not compared with a whole day.
   yesterday: SalesTotals;
   lowStock: { rows: LowStockRow[]; count: number } | null;
-  udhar: { totalDuePaise: number; customersWithDue: number } | null;
+  udhar: Udhar | null;
   suppliers: { totalOwedPaise: number; suppliersOwed: number } | null;
   recent: Sale[] | null;
   at: Date;
@@ -95,9 +108,7 @@ export function Dashboard() {
         api<{ totals: SalesTotals }>(salesQuery(startOfDay(day), startOfDay(day, 1))),
         api<{ totals: SalesTotals }>(salesQuery(startOfDay(day, -1), sameTimeYesterday)),
         api<{ rows: LowStockRow[]; totals: { lowStock: number } }>('/reports/stock?low=1'),
-        seesCustomers
-          ? api<{ totalDuePaise: number; customersWithDue: number }>('/customers?due=1')
-          : Promise.resolve(null),
+        seesCustomers ? api<Udhar>('/customers?due=1') : Promise.resolve(null),
         seesBills ? api<{ sales: Sale[] }>('/sales') : Promise.resolve(null),
         seesSuppliers
           ? api<{ totalOwedPaise: number; suppliersOwed: number }>('/suppliers?due=1')
@@ -107,7 +118,7 @@ export function Dashboard() {
         today: todays.totals,
         yesterday: yesterdays.totals,
         lowStock: { rows: stock.rows, count: stock.totals.lowStock },
-        udhar: customers && { totalDuePaise: customers.totalDuePaise, customersWithDue: customers.customersWithDue },
+        udhar: customers,
         recent: sales && sales.sales.slice(0, 5),
         suppliers: suppliers && { totalOwedPaise: suppliers.totalOwedPaise, suppliersOwed: suppliers.suppliersOwed },
         at: now,
@@ -169,7 +180,7 @@ export function Dashboard() {
         <Tile label={t('upiIn')} value={formatRupees(d.upiInPaise)} testId="dash-upi-in">
           <Delta now={d.upiInPaise} before={y.upiInPaise} money />
         </Tile>
-        <Tile label={t('udharGiven')} value={formatRupees(d.udharSalesPaise)} testId="dash-udhar-given" />
+        <Tile label={t('udharGiven')} value={formatRupees(d.udharSalesPaise + d.udharLentPaise)} testId="dash-udhar-given" />
         <Tile
           label={t('udharCollected')}
           value={formatRupees(d.cashCollectedPaise + d.upiCollectedPaise)}
@@ -217,6 +228,16 @@ export function Dashboard() {
             <p className="text-sm text-slate-600">
               {t('customersOwingCount')}: {data.udhar.customersWithDue}
             </p>
+            {data.udhar.payLate.customers > 0 && (
+              <Link to="/customers?pay=late" className="block font-semibold text-red-700 underline" data-testid="dash-pay-late">
+                ⚠ {t('payLate')} ({data.udhar.payLate.customers}) · {formatRupees(data.udhar.payLate.duePaise)}
+              </Link>
+            )}
+            {data.udhar.payToday.customers > 0 && (
+              <Link to="/customers?pay=today" className="block text-brand underline" data-testid="dash-pay-today">
+                {t('payToday')} ({data.udhar.payToday.customers}) · {formatRupees(data.udhar.payToday.duePaise)}
+              </Link>
+            )}
           </div>
         )}
         {data.suppliers && (

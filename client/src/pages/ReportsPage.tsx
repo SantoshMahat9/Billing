@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { TabButton } from '../components/TabButton';
+import { PayByLabel } from '../features/customers/UdharTools';
 import { useI18n } from '../i18n';
 import type { TranslationKey } from '../i18n/translations';
 import { api } from '../services/api';
@@ -146,6 +147,7 @@ interface SalesRow {
   cashSalesPaise: number;
   upiSalesPaise: number;
   udharSalesPaise: number;
+  udharLentPaise: number;
   returns: number;
   refundsPaise: number;
   cashCollectedPaise: number;
@@ -174,6 +176,10 @@ function SalesReport({ range }: { range: Range }) {
     ['cash', (r) => r.cashSalesPaise],
     ['upi', (r) => r.upiSalesPaise],
     ['credit', (r) => r.udharSalesPaise],
+    // Only when there is any: most days have none, and the table is wide already.
+    ...(totals.udharLentPaise > 0
+      ? ([['udharWithoutBill', (r) => r.udharLentPaise]] as [TranslationKey, (r: SalesRow) => number][])
+      : []),
     ['udharCollected', (r) => r.cashCollectedPaise + r.upiCollectedPaise],
     ['estimatedProfit', (r) => r.profitPaise],
   ];
@@ -192,7 +198,7 @@ function SalesReport({ range }: { range: Range }) {
         <Stat label={t('discountGiven')} value={formatRupees(totals.discountPaise)} />
         <Stat label={t('cashIn')} value={formatRupees(totals.cashInPaise)} testId="cash-in" />
         <Stat label={t('upiIn')} value={formatRupees(totals.upiInPaise)} testId="upi-in" />
-        <Stat label={t('udharGiven')} value={formatRupees(totals.udharSalesPaise)} />
+        <Stat label={t('udharGiven')} value={formatRupees(totals.udharSalesPaise + totals.udharLentPaise)} testId="udhar-given" />
         <Stat label={t('udharCollected')} value={formatRupees(totals.cashCollectedPaise + totals.upiCollectedPaise)} />
       </div>
       {totals.returns > 0 && (
@@ -583,8 +589,8 @@ function UdharReport() {
   const csv = () =>
     downloadCsv(
       `udhar-${today()}.csv`,
-      [t('customerName'), t('phone'), t('due')],
-      sorted.map((c) => [c.name, c.phone, csvRupees(c.balancePaise)]),
+      [t('customerName'), t('phone'), t('due'), t('payBy')],
+      sorted.map((c) => [c.name, c.phone, csvRupees(c.balancePaise), c.payByDate ?? '']),
     );
 
   return (
@@ -613,6 +619,9 @@ function UdharReport() {
                     <Link to={`/customers/${c.id}`} className="text-brand hover:underline">
                       {c.name}
                     </Link>
+                    <span className="block">
+                      <PayByLabel customer={c} />
+                    </span>
                   </td>
                   <td className="px-2 py-2">{c.phone}</td>
                   <td className="px-2 py-2 text-right font-semibold text-red-700 tabular-nums">{formatRupees(c.balancePaise)}</td>

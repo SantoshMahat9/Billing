@@ -111,6 +111,12 @@ describe('backup and restore', () => {
       .send({ idempotencyKey: randomUUID(), amountPaise: 1500, method: 'upi', reference: 'UPI123' })
       .expect(201);
     await request(app)
+      .post(`/api/customers/${customerId}/udhar`)
+      .set(owner)
+      .send({ idempotencyKey: randomUUID(), amountPaise: 2000, method: 'cash', note: 'Cash lent' })
+      .expect(201);
+    await request(app).patch(`/api/customers/${customerId}/pay-by`).set(owner).send({ payByDate: '2999-01-31' }).expect(200);
+    await request(app)
       .post('/api/purchases')
       .set(owner)
       .send({ idempotencyKey: randomUUID(), items: [{ productId, quantity: 20, unitCostPaise: 550 }], payment: { paidPaise: 11_000, method: 'cash' } })

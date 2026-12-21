@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useSession } from '../features/auth/AuthContext';
 import { CustomerForm } from '../features/customers/CustomerForm';
+import { PayByLabel } from '../features/customers/UdharTools';
 import { useI18n } from '../i18n';
 import { api } from '../services/api';
 import type { Customer } from '../types';
@@ -14,6 +15,13 @@ interface CustomerPage {
   pageSize: number;
   totalDuePaise: number;
   customersWithDue: number;
+  payToday: Promised;
+  payLate: Promised;
+}
+
+interface Promised {
+  customers: number;
+  duePaise: number;
 }
 
 export function CustomersPage() {
@@ -23,13 +31,23 @@ export function CustomersPage() {
   const [search, setSearch] = useState('');
   const [onlyDue, setOnlyDue] = useState(false);
   const [page, setPage] = useState(1);
+  // In the address, so the dashboard can open the list of late customers directly.
+  const [params, setParams] = useSearchParams();
+  const pay = params.get('pay');
+  const payBy = pay === 'today' || pay === 'late' ? pay : null;
   const [data, setData] = useState<CustomerPage | null>(null);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     let current = true;
-    const query = new URLSearchParams({ search, due: onlyDue ? '1' : '0', page: String(page) });
+    const query = new URLSearchParams({
+      search,
+      due: onlyDue ? '1' : '0',
+      page: String(page),
+      // A deactivated customer who still owes money is not left out.
+      ...(payBy && { payBy, status: 'all' }),
+    });
     const timer = setTimeout(() => {
       api<CustomerPage>(`/customers?${query}`)
         .then((res) => current && (setData(res), setError(null)))
@@ -39,7 +57,7 @@ export function CustomersPage() {
       current = false;
       clearTimeout(timer);
     };
-  }, [search, onlyDue, page]);
+  }, [search, onlyDue, page, payBy]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
@@ -73,6 +91,26 @@ export function CustomersPage() {
             </span>
           </span>
         </p>
+      )}
+
+      {data && (payBy || data.payToday.customers > 0 || data.payLate.customers > 0) && (
+        <div className="flex flex-wrap gap-2">
+          {([['late', data.payLate], ['today', data.payToday]] as const).map(([when, group]) => (
+            <button
+              key={when}
+              type="button"
+              className={payBy === when ? 'btn' : 'btn-secondary'}
+              aria-pressed={payBy === when}
+              onClick={() => {
+                setParams(payBy === when ? {} : { pay: when }, { replace: true });
+                setPage(1);
+              }}
+            >
+              {payBy === when && '✓ '}
+              {t(when === 'late' ? 'payLate' : 'payToday')} ({group.customers}) · {formatRupees(group.duePaise)}
+            </button>
+          ))}
+        </div>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -117,6 +155,9 @@ export function CustomersPage() {
                 <p className="text-sm text-slate-600">
                   {c.phone || '—'}
                   {!c.active && ` · ${t('inactive')}`}
+                </p>
+                <p className="text-sm">
+                  <PayByLabel customer={c} />
                 </p>
               </div>
               <p className={`text-right tabular-nums ${c.balancePaise > 0 ? 'font-semibold text-red-700' : 'text-slate-600'}`}>

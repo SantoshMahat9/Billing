@@ -85,7 +85,19 @@ In the table below these figures, the **Cash** column shows ₹740.00. That is r
 
 **Reports → Suppliers** should show ₹450.00 owed to Test Supplier. The ₹500 paid to the supplier is *not* taken off "Cash in".
 
-## 6. Try the shop rules
+## 6. Khata: Udhar like in a khata book
+
+Open **Customers → Test Customer**. The buttons are under the name.
+
+| Do this | You should see |
+|---|---|
+| **Give Udhar without a bill**: 50, cash, for "Auto fare" | Number UDH-000001. Udhar now **₹150.00**. In **Reports → Sales**, Cash in is **₹695.00** (50 less) |
+| **Receive Udhar payment**: 50, cash | Udhar back to **₹100.00**, Cash in back to **₹745.00** |
+| **Promised date**: today | "To pay by" under the amount, and "To pay today (1)" on **Home** and **Customers** |
+| **WhatsApp reminder** | The message with the name, ₹100.00 and the date. **Open WhatsApp** opens the chat; nothing is sent until you press Send |
+| **Account statement (PDF) → Download PDF** | Every entry, ending at **₹100.00** |
+
+## 7. Try the shop rules
 
 These are switches you decide. Change one in **Settings**, then refresh the billing staff member's screen.
 
@@ -97,7 +109,7 @@ These are switches you decide. Change one in **Settings**, then refresh the bill
 | Billing staff can take returns: **on** | Sign in as billing staff | "Bills" in the menu, and returns work |
 | **Udhar limit** on Test Customer: 150 | Sell them ₹75 or more on Udhar | Refused with the reason, because they already owe ₹100 |
 
-## 7. Try to break it
+## 8. Try to break it
 
 - Press **Complete sale** twice quickly: only one bill.
 - Refresh the page in the middle of a bill: the items are still there.
@@ -106,13 +118,13 @@ These are switches you decide. Change one in **Settings**, then refresh the bill
 - Switch to Hindi and make a whole bill.
 - **Settings → Download backup**: a file is saved.
 
-## 8. On a phone
+## 9. On a phone
 
 Phone and computer must be on the same Wi-Fi. In window 3 run `npm run dev -- --host` instead, and open the "Network" address it prints on the phone. Use this for practice only, because the connection is not encrypted. If it does not open, allow Node.js in the Windows Firewall question.
 
 Make a bill on the computer and find it on the phone.
 
-## 9. With the real scanner and printers
+## 10. With the real scanner and printers
 
 **Home → Check devices**, then section B of the [launch checklist](launch-checklist.md). None of this has been tried with real hardware yet, so it is the most useful testing you can do.
 

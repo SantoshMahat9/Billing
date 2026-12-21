@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { useSession } from '../features/auth/AuthContext';
 import { CustomerForm } from '../features/customers/CustomerForm';
+import { GiveUdharForm, PayByForm, PayByLabel, ReminderPanel, StatementPanel } from '../features/customers/UdharTools';
 import { useI18n } from '../i18n';
 import type { TranslationKey } from '../i18n/translations';
 import { api } from '../services/api';
@@ -17,13 +18,16 @@ interface Ledger {
   calculatedBalancePaise: number;
 }
 
+type Tool = 'reminder' | 'payBy' | 'udhar' | 'statement';
+
 export function CustomerPage() {
   const { id } = useParams();
   const { can } = useSession();
   const { t } = useI18n();
   const [ledger, setLedger] = useState<Ledger | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ what: 'paymentSaved' | 'udharSaved'; number: string } | null>(null);
+  const [tool, setTool] = useState<Tool | null>(null);
 
   const load = useCallback(() => {
     api<Ledger>(`/customers/${id}/ledger`)
@@ -37,9 +41,31 @@ export function CustomerPage() {
 
   if (!ledger) return error ? <ErrorMessage error={error} /> : <p>{t('loading')}</p>;
   const { customer, entries } = ledger;
+  const owes = customer.balancePaise > 0;
+  const handlesUdhar = can('payments:collect');
+  const tools: Tool[] = [
+    ...(owes ? (['reminder'] as const) : []),
+    ...(owes && handlesUdhar ? (['payBy'] as const) : []),
+    ...(handlesUdhar && customer.active ? (['udhar'] as const) : []),
+    'statement',
+  ];
+  // A tool can stop making sense while it is open, such as a reminder after everything is paid.
+  const open = tool && tools.includes(tool) ? tool : null;
+  const done = () => {
+    setTool(null);
+    load();
+  };
 
   const describe = (e: LedgerEntry) => {
     if (e.type === 'opening') return t('openingEntry');
+    if (e.type === 'udhar') {
+      return (
+        <>
+          {t('udharEntry')} <span className="font-mono">{e.reference}</span> · {t(`given_${e.method}` as TranslationKey)}
+          <span className="block text-sm text-slate-600 wrap-anywhere">{e.note}</span>
+        </>
+      );
+    }
     const what = e.type === 'sale' ? t('saleEntry') : e.type === 'return' ? t('returnEntry') : t('paymentEntry');
     const method = e.type === 'return' ? ` · ${t(`refund_${e.method}` as TranslationKey)}` : e.method ? ` · ${t(e.method as 'cash')}` : '';
     const total = (e.type === 'sale' || e.type === 'return') && e.billTotalPaise !== null ? ` · ${formatRupees(e.billTotalPaise)}` : '';
@@ -72,6 +98,9 @@ export function CustomerPage() {
           <span className={`text-2xl font-bold ${customer.balancePaise > 0 ? 'text-red-700' : 'text-green-700'}`} data-testid="customer-due">
             {formatRupees(customer.balancePaise)}
           </span>
+          <span className="block text-right" data-testid="pay-by">
+            <PayByLabel customer={customer} />
+          </span>
         </p>
       </div>
 
@@ -81,10 +110,45 @@ export function CustomerPage() {
         </p>
       )}
 
-      {receipt && (
+      {saved && (
         <p role="status" className="rounded-md border border-green-300 bg-green-50 px-3 py-2 text-green-800">
-          ✓ {t('paymentSaved')} <span className="font-mono font-semibold">{receipt}</span>
+          ✓ {t(saved.what)} <span className="font-mono font-semibold">{saved.number}</span>
         </p>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        {tools.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className={open === name ? 'btn' : 'btn-secondary'}
+            aria-expanded={open === name}
+            onClick={() => {
+              setTool(open === name ? null : name);
+              // A bill or payment may have been saved on another device meanwhile.
+              if (open !== name) load();
+            }}
+          >
+            {t(`tool_${name}` as TranslationKey)}
+          </button>
+        ))}
+      </div>
+      {open && (
+        <section className="card space-y-3 md:max-w-xl" data-testid="udhar-tool">
+          <h2 className="text-lg font-semibold">{t(`tool_${open}` as TranslationKey)}</h2>
+          {open === 'reminder' && <ReminderPanel customer={customer} />}
+          {open === 'payBy' && <PayByForm customer={customer} onSaved={done} />}
+          {open === 'udhar' && (
+            <GiveUdharForm
+              customer={customer}
+              onSaved={(number) => {
+                setSaved({ what: 'udharSaved', number });
+                done();
+              }}
+            />
+          )}
+          {open === 'statement' && <StatementPanel customer={customer} />}
+        </section>
       )}
 
       <div className="grid items-start gap-4 md:grid-cols-2">
@@ -94,7 +158,7 @@ export function CustomerPage() {
             <PaymentForm
               customer={customer}
               onSaved={(number) => {
-                setReceipt(number);
+                setSaved({ what: 'paymentSaved', number });
                 load();
               }}
             />

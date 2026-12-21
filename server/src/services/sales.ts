@@ -7,6 +7,7 @@ import { AppError, isDuplicateKey } from '../utils/errors.js';
 import type { Permission } from '../utils/permissions.js';
 import { computeBill, WHOLE_UNITS } from './billing.js';
 import { nextSequence } from './counters.js';
+import { checkCreditLimit } from './customers.js';
 import { toMilli } from './products.js';
 import { getSettings } from './settings.js';
 
@@ -190,16 +191,7 @@ export async function createSale(input: SaleInput, actor: Actor) {
         throw new AppError(403, 'UDHAR_NOT_ALLOWED', 'You are not allowed to give Udhar');
       }
       // Read in this transaction: a clash with another bill for the same customer is retried.
-      if (customer && parts.duePaise > 0 && customer.creditLimitPaise != null) {
-        const room = customer.creditLimitPaise - customer.balancePaise;
-        if (parts.duePaise > room) {
-          throw new AppError(
-            409,
-            'CREDIT_LIMIT',
-            `${customer.name} can take only ₹${(Math.max(0, room) / 100).toFixed(2)} more on Udhar`,
-          );
-        }
-      }
+      if (customer && parts.duePaise > 0) checkCreditLimit(customer, parts.duePaise);
 
       // Take stock only if enough is left. Two counters selling the last item
       // at once cannot both succeed.

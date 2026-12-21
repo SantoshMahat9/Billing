@@ -64,16 +64,20 @@ export interface Customer {
   balancePaise: number;
   /** The most Udhar allowed; null means no limit. */
   creditLimitPaise: number | null;
+  /** The day the customer promised to pay ("2026-12-31"), if any. */
+  payByDate: string | null;
   active: boolean;
 }
 
 export interface LedgerEntry {
-  type: 'opening' | 'sale' | 'payment' | 'return';
+  type: 'opening' | 'sale' | 'payment' | 'return' | 'udhar';
   date: string;
   reference: string | null;
   id: string | null;
-  method: 'cash' | 'upi' | 'credit' | 'mixed' | 'udhar' | null;
+  method: 'cash' | 'upi' | 'credit' | 'mixed' | 'udhar' | 'other' | null;
   billTotalPaise: number | null;
+  /** What Udhar without a bill was for. */
+  note: string | null;
   debitPaise: number;
   creditPaise: number;
   balancePaise: number;

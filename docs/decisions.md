@@ -29,8 +29,12 @@ All can be changed.
 | Udhar payments | Owner and manager only. Receipts are numbered RCPT-000001. Paying more than is due is refused (no advance credit) |
 | Old Udhar | Owner or manager can enter what a customer already owed when adding them. It can't be changed afterwards |
 | Udhar limit | None unless the owner or a manager sets one on the customer. A bill that would take the customer past it is refused for everyone, including the owner; raise the limit first. 0 means no Udhar. Lowering it below what is already owed only stops new Udhar |
+| Udhar without a bill | Owner and manager only, for example ₹500 cash lent. Given as cash, UPI or "other" (no money left the shop, such as a forgotten old amount). A reason is always asked for, and it prints on the customer's statement. Numbered UDH-000001. The Udhar limit applies. It can't be edited or deleted; if too much was entered, take the difference back with "Receive Udhar payment" using the same method (for "other", that payment also shows in cash or UPI in). Goods should always be billed: this does not change stock |
+| Promised payment date | One date per customer, set by the owner or a manager, today or later, only while something is due. After that day the customer shows as late: on the customer list, in Reports → Udhar and on Home. A part payment keeps the date; when nothing is due it is removed. It does not stop new Udhar |
+| Udhar reminder | Opens WhatsApp with a message typed in (amount, promised date, shop name); a person presses Send. The app never sends reminders by itself. A warning shows if the customer has not agreed to WhatsApp messages |
+| Account statement | A PDF in English or Hindi, for the whole account or chosen dates (with the balance before them). Anyone who can see the customer's account can make it |
 | Customers | Billing staff can add and edit customers. Phone numbers are stored without spaces. Two customers may share a phone number |
-| WhatsApp consent | A tick box on the customer; the date and the person who ticked it are recorded |
+| WhatsApp consent | A tick box on the customer, for bills and Udhar reminders; the date and the person who ticked it are recorded |
 | Receipt paper | 80 mm by default; 58 mm can be chosen in Settings. The paper size itself is set in the printer's Windows settings |
 | Printing after a sale | Off by default. Each computer can turn on "Print the receipt after every sale" on the billing screen. Print receipt / Download PDF are always on the screen after a sale |
 | Reprinting | Owner and manager can find and reprint any bill. Billing staff can reopen and reprint only bills they made. Reprinting never changes the bill or stock |
@@ -46,7 +50,7 @@ All can be changed.
 | Stock adjustments | Owner and manager. Reasons: damaged, expired, used in the shop, correction, stock count, other. "Correction" and "Other" need a written reason. Stock can never go below zero. A stock count sets the stock to what was counted, and is recorded even if nothing changed |
 | Returns | Owner and manager (billing staff too if the owner allows it in Settings, which also lets them open and reprint every bill). Always against a saved bill, never more than was sold. The refund is the bill price less the bill's discount. Each item is either put back in stock or not (damaged). The refund is cash, UPI, or taken off the customer's Udhar (not more than they owe). On a bill that had Udhar on it, the return screen starts with "take off Udhar". A return slip can be printed after saving, and again later from the bill |
 | Profit in reports | Estimate only: sale amount less the purchase price saved on each bill line when it was sold. Expenses and tax are not included. Bills made before this phase have no saved cost |
-| Reports | Owner and manager. "Cash in" = cash sales − cash refunds + Udhar paid in cash, useful for matching the cash drawer. A split bill counts each part where it belongs: its cash part in cash, its UPI part in UPI, its unpaid part in Udhar given. Money paid to suppliers is **not** taken off "Cash in"; it is in the Suppliers report, by method |
+| Reports | Owner and manager. "Cash in" = cash sales − cash refunds + Udhar paid in cash − cash lent without a bill, useful for matching the cash drawer. A split bill counts each part where it belongs: its cash part in cash, its UPI part in UPI, its unpaid part in Udhar given. Money paid to suppliers is **not** taken off "Cash in"; it is in the Suppliers report, by method |
 
 ## Defaults chosen for Phase 7 (owner to confirm)
 
@@ -90,7 +94,7 @@ Measured on the development computer with 3,000 products, 2,000 customers, 40,00
 ## Technical notes
 
 - Money is stored as whole paise and quantities as whole thousandths (`stockMilli`), to avoid rounding errors.
-- A customer's Udhar (`balancePaise`) only changes with a bill's Udhar part, a payment or a return, in the same transaction. The account screen rebuilds the balance from opening Udhar + bills + payments and warns if it ever differs.
+- A customer's Udhar (`balancePaise`) only changes with a bill's Udhar part, Udhar without a bill, a payment or a return, in the same transaction. The account screen rebuilds the balance from all of these and the opening Udhar and warns if it ever differs.
 - What is owed to a supplier (`balancePaise`) works the same way: it only changes with a purchase, a payment, a correction or the one-time old balance, and the account screen rebuilds and checks it.
 - Stock can't be edited directly. Every change (opening, sale, purchase, return, adjustment) writes a `StockMovement` record in the same transaction, and the product's stock history checks that the records add up to the stock.
 - Two returns of the same bill at the same moment cannot return more than was sold: both write to the bill, so the database makes them take turns.

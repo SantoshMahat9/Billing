@@ -51,6 +51,8 @@ Work through this on the **real** counter computer, phone, scanner and printers,
 | Complete a sale → stock reduces exactly once | Yes | — |
 | Double-click Complete sale / retry after a network delay → no duplicate bill | Yes (same request sent again returns the same bill) | — |
 | Split bill: ₹300 cash + ₹200 UPI, and ₹500 cash + ₹300 Udhar → each part on the bill and in reports; Udhar goes up only by the unpaid part | Yes | Print one split receipt on the real printer |
+| Cash lent without a bill → Udhar goes up, "Cash in" goes down, and the statement PDF adds up | Yes | — |
+| Udhar reminder on WhatsApp → opens the right chat with the right amount | The link and message only | **Yes**: send one to your own number |
 | Purchase part paid, then a payment to the supplier → the account adds up and can't be overpaid | Yes | Enter each supplier's old balance before opening |
 | Rounding, Udhar limit and the billing staff switches: the server refuses what is switched off, even if the screen is out of date | Yes | — |
 | Return slip prints, and reprinting it records no second return | Only in the browser | Print one on the real printer |

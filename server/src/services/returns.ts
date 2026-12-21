@@ -7,6 +7,7 @@ import { StockMovement } from '../models/StockMovement.js';
 import { AppError, isDuplicateKey, notFound } from '../utils/errors.js';
 import { discountAmountPaise, lineTotalPaise, roundToRupee, WHOLE_UNITS } from './billing.js';
 import { nextSequence } from './counters.js';
+import { clearPayByIfPaid } from './customers.js';
 import { toMilli } from './products.js';
 
 type SaleDoc = InstanceType<typeof Sale>;
@@ -151,6 +152,7 @@ export async function createReturn(input: ReturnInput, actor: Actor) {
             `Only ₹${((customer?.balancePaise ?? 0) / 100).toFixed(2)} is due. Refund in cash or UPI instead`,
           );
         }
+        await clearPayByIfPaid(sale.customerId, session);
       }
 
       const seq = await nextSequence('return', session);

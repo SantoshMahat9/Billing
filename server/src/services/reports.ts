@@ -5,6 +5,7 @@ import { Sale } from '../models/Sale.js';
 import { SaleReturn } from '../models/SaleReturn.js';
 import { Supplier } from '../models/Supplier.js';
 import { SupplierPayment } from '../models/SupplierPayment.js';
+import { UdharEntry } from '../models/UdharEntry.js';
 import { lineTotalPaise } from './billing.js';
 
 // Reports read saved bills, returns and payments only; they never change anything.
@@ -60,6 +61,10 @@ const SALE_FIELDS = [
   'restockedCostPaise',
   'cashCollectedPaise',
   'upiCollectedPaise',
+  // Udhar given without a bill, and how much of it left as cash or UPI.
+  'udharLentPaise',
+  'cashLentPaise',
+  'upiLentPaise',
 ] as const;
 type SaleFields = Record<(typeof SALE_FIELDS)[number], number>;
 
@@ -71,16 +76,16 @@ function withTotals(row: SaleFields) {
     netSalesPaise,
     costOfGoodsPaise,
     profitPaise: netSalesPaise - costOfGoodsPaise,
-    // Money that came in: sales, less refunds, plus Udhar paid back.
-    cashInPaise: row.cashSalesPaise - row.cashRefundsPaise + row.cashCollectedPaise,
-    upiInPaise: row.upiSalesPaise - row.upiRefundsPaise + row.upiCollectedPaise,
+    // Money that came in: sales, less refunds, plus Udhar paid back, less money lent.
+    cashInPaise: row.cashSalesPaise - row.cashRefundsPaise + row.cashCollectedPaise - row.cashLentPaise,
+    upiInPaise: row.upiSalesPaise - row.upiRefundsPaise + row.upiCollectedPaise - row.upiLentPaise,
   };
 }
 
 /** Sales, returns and money received, per day or per month. */
 export async function salesReport(period: Period, groupBy: 'day' | 'month') {
   const key = periodKey(groupBy, period.timeZone);
-  const [sales, returns, collections, missingCost] = await Promise.all([
+  const [sales, returns, collections, lent, missingCost] = await Promise.all([
     Sale.aggregate<Partial<SaleFields> & { _id: string }>([
       { $match: inRange(period) },
       {
@@ -128,6 +133,17 @@ export async function salesReport(period: Period, groupBy: 'day' | 'month') {
         },
       },
     ]),
+    UdharEntry.aggregate<Partial<SaleFields> & { _id: string }>([
+      { $match: inRange(period) },
+      {
+        $group: {
+          _id: key,
+          udharLentPaise: { $sum: '$amountPaise' },
+          cashLentPaise: sumIf(is('$method', 'cash'), '$amountPaise'),
+          upiLentPaise: sumIf(is('$method', 'upi'), '$amountPaise'),
+        },
+      },
+    ]),
     // Bill lines saved before costs were recorded make the profit less certain.
     Sale.aggregate<{ n: number }>([
       { $match: inRange(period) },
@@ -138,7 +154,7 @@ export async function salesReport(period: Period, groupBy: 'day' | 'month') {
   ]);
 
   const byPeriod = new Map<string, SaleFields>();
-  for (const part of [sales, returns, collections]) {
+  for (const part of [sales, returns, collections, lent]) {
     for (const { _id, ...values } of part) {
       const row = byPeriod.get(_id) ?? (Object.fromEntries(SALE_FIELDS.map((f) => [f, 0])) as SaleFields);
       Object.assign(row, values);

@@ -68,7 +68,7 @@ export function createApp(env: Env, deps: AppDeps = {}) {
   app.use('/api/products', auth, productRoutes);
   app.use('/api/sales', auth, saleRoutes(env, whatsappSender));
   app.use('/api/whatsapp', auth, whatsappStatusRoutes(whatsapp));
-  app.use('/api/customers', auth, customerRoutes);
+  app.use('/api/customers', auth, customerRoutes(env));
   app.use('/api/suppliers', auth, supplierRoutes);
   app.use('/api/purchases', auth, purchaseRoutes);
   app.use('/api/stock-adjustments', auth, adjustmentRoutes);
